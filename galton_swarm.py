@@ -3,7 +3,8 @@
 # 旧 MDU 审计的三条失败 → 本原型的三条对策：
 #   1) "全局 SDE 替代梯度下降" → 训练用 (μ,λ)-NES 进化策略，全文无 loss.backward()；
 #      前向是真正的多步随机过程（sde 模式 = 钉板二项发散的扩散极限，Euler–Maruyama；
-#      bean 模式 = 离散豆子），训练/推理全程采样，绝不去噪（对比旧 MDU 的 noise.zero_()）。
+#      bean 模式 = 离散豆子），主模型训练/推理全程采样，绝不去噪（对比旧 MDU 的 noise.zero_()）；
+#      noise_scale=0 只用于 galton_ablation.py 的去噪声对照组。
 #   2) "读出不是高尔顿的" → 终点位置做 soft 直方图，类别分布 = 粒子计数归一化，
 #      没有任何线性投影头（没有 slots / einsum）。
 #   3) "数据流不可读、交互被堵" → 粒子是持久实体（P 个 bean 落 T 排钉，轨迹可追踪）；
@@ -28,6 +29,7 @@ CFG = dict(
     dt=1.0, Delta=1.0,            # Euler–Maruyama 步长 / 钉距
     mode='sde',                   # 'sde'（扩散极限）| 'bean'（离散豆子）
     crowd_beta=1.0,               # 拥挤耦合强度 β
+    noise_scale=1.0,              # 主模型为 1；0 仅用于关闭扩散噪声的对照组
     es=dict(lr=0.02, sigma=0.05, pop=64, wd=1e-4,
             gens=600, batch=256, sigma_decay=0.9995, seed=42),
     data_seed=0, split_seed=42,
@@ -51,8 +53,6 @@ def make_blobs(F, K, N, seed):
 # X = torch.load('/content/drive/MyDrive/Datasets/F_data_X.pt').float()
 # y = torch.load('/content/drive/MyDrive/Datasets/F_data_Y.pt').long()
 
-X, y = make_blobs(CFG['F'], CFG['K'], CFG['N'], CFG['data_seed'])
-
 def stratified_split(y, seed):
     g = torch.Generator().manual_seed(seed)
     tr, va, te = [], [], []
@@ -63,14 +63,21 @@ def stratified_split(y, seed):
         tr += [idx[:a]]; va += [idx[a:b]]; te += [idx[b:]]
     return torch.cat(tr), torch.cat(va), torch.cat(te)
 
-i_tr, i_val, i_te = stratified_split(y, CFG['split_seed'])
-mu, sd = X[i_tr].mean(0), X[i_tr].std(0).clamp_min(1e-6)
-X = (X - mu) / sd
-Xtr, ytr = X[i_tr].to(device), y[i_tr].to(device)
-Xval, yval = X[i_val].to(device), y[i_val].to(device)
-Xte, yte = X[i_te].to(device), y[i_te].to(device)
-print(f'train {len(Xtr)} / val {len(Xval)} / test {len(Xte)}，'
-      f'{CFG["K"]} 类，随机准确率 = {1 / CFG["K"]:.3f}')
+
+def prepare_data(cfg):
+    X, y = make_blobs(cfg['F'], cfg['K'], cfg['N'], cfg['data_seed'])
+    i_tr, i_val, i_te = stratified_split(y, cfg['split_seed'])
+    mu, sd = X[i_tr].mean(0), X[i_tr].std(0).clamp_min(1e-6)
+    X = (X - mu) / sd
+    data = dict(
+        Xtr=X[i_tr].to(device), ytr=y[i_tr].to(device),
+        Xval=X[i_val].to(device), yval=y[i_val].to(device),
+        Xte=X[i_te].to(device), yte=y[i_te].to(device),
+        mu=mu, sd=sd,
+    )
+    print(f'train {len(data["Xtr"])} / val {len(data["Xval"])} / test {len(data["Xte"])}，'
+          f'{cfg["K"]} 类，随机准确率 = {1 / cfg["K"]:.3f}')
+    return data
 
 # ----------------------------------------------------------
 # 2  模型：钉板 = 输入条件的随机场，粒子 = 持久的 bean
@@ -79,10 +86,11 @@ class GaltonSwarm(nn.Module):
     """前向即物理过程：P 个 bean 从板顶同口落入，逐排遭遇钉子被偏转；
     群密度 ρ 回授钉子（拥挤侧向力）；终点按类别格计数归一化。
     全程 torch.no_grad() —— 没有任何东西属于计算图。"""
-    def __init__(self, F, K, P, T, G, M, dt, Delta, mode, crowd_beta):
+    def __init__(self, F, K, P, T, G, M, dt, Delta, mode, crowd_beta, noise_scale=1.0):
         super().__init__()
         self.F, self.K, self.P, self.T, self.G, self.M = F, K, P, T, G, M
         self.dt, self.Delta, self.mode, self.beta = dt, Delta, mode, crowd_beta
+        self.noise_scale = noise_scale
         self.s_min = -(G - 1) / 2 * Delta
         self.s_max = (G - 1) / 2 * Delta
         self.bin_w = (self.s_max - self.s_min) / K
@@ -137,7 +145,7 @@ class GaltonSwarm(nn.Module):
                 else:                                                 # sde：钉板二项发散的扩散极限
                     mu = d * (2 * pl - 1) + crowd
                     sig = 2 * d * torch.sqrt(pl * (1 - pl) + 1e-8)
-                    s = s + mu * dt + sig * math.sqrt(dt) * torch.randn_like(s)
+                    s = s + mu * dt + self.noise_scale * sig * math.sqrt(dt) * torch.randn_like(s)
                 s = s.clamp(self.s_min, self.s_max)
 
                 if probe:
@@ -199,7 +207,7 @@ class NES:
 
 @torch.no_grad()
 def evaluate(model, X, y, repeats=4):
-    """多次随机前向取均值：输出本身就是统计量。采样在推理时保持开启。"""
+    """多次前向取均值；主模型保持采样，no_noise 对照组输出确定。"""
     probs = torch.stack([model(X).exp() for _ in range(repeats)]).mean(0)
     logp = probs.log()
     acc = (logp.argmax(1) == y).float().mean().item()
@@ -207,97 +215,112 @@ def evaluate(model, X, y, repeats=4):
     single = [(model(X).argmax(1) == y).float().mean().item() for _ in range(repeats)]
     return acc, nll, float(np.std(single))
 
-model = GaltonSwarm(CFG['F'], CFG['K'], CFG['P'], CFG['T'], CFG['G'], CFG['M'],
-                    CFG['dt'], CFG['Delta'], CFG['mode'], CFG['crowd_beta']).to(device)
+def train_model(model, data, es, batch_seed=42, verbose=True):
+    Xtr, ytr, Xval, yval = data['Xtr'], data['ytr'], data['Xval'], data['yval']
+    nes = NES(model.theta, es['lr'], es['sigma'], es['pop'], es['wd'],
+              es['seed'], es['sigma_decay'])
+    g = torch.Generator(device='cpu').manual_seed(batch_seed + 1)
+    best_val, best_theta = -1.0, model.theta.clone()
+    history = dict(gen=[], tr_nll=[], val_nll=[], val_acc=[])
+    t0 = time.time()
+    for gen_i in range(1, es['gens'] + 1):
+        pop = nes.ask()
+        idx = torch.randint(0, len(Xtr), (es['batch'],), generator=g).to(device)
+        fits = []
+        for i in range(nes.pop):
+            model.theta.copy_(pop[i])
+            fits.append(fitness(model, Xtr[idx], ytr[idx], nes.wd))
+        nes.tell(torch.stack(fits))
+        model.theta.copy_(nes.theta)
+        if gen_i == 1 or gen_i % 20 == 0:
+            va, vn, vs = evaluate(model, Xval, yval)
+            history['gen'].append(gen_i); history['tr_nll'].append(-fits[0].item())
+            history['val_nll'].append(vn); history['val_acc'].append(va)
+            if verbose:
+                print(f'Gen{gen_i:04d}  σES {nes.sigma:.4f}  trNLL {history["tr_nll"][-1]:.4f}  '
+                      f'valNLL {vn:.4f}  valAcc {va:.4f}±{vs:.4f}  ({time.time()-t0:.0f}s)',
+                      flush=True)
+            if va > best_val:
+                best_val, best_theta = va, model.theta.clone()
 
-es = CFG['es']
-nes = NES(model.theta, es['lr'], es['sigma'], es['pop'], es['wd'],
-          es['seed'], es['sigma_decay'])
-g = torch.Generator(device='cpu').manual_seed(CFG['split_seed'] + 1)
-best_val, best_theta = -1.0, model.theta.clone()
-history = dict(gen=[], tr_nll=[], val_nll=[], val_acc=[])
-t0 = time.time()
-for gen_i in range(1, es['gens'] + 1):
-    pop = nes.ask()
-    idx = torch.randint(0, len(Xtr), (es['batch'],), generator=g).to(device)  # 同批比较，减方差
-    fits = []
-    for i in range(nes.pop):
-        model.theta.copy_(pop[i])
-        fits.append(fitness(model, Xtr[idx], ytr[idx], nes.wd))
-    nes.tell(torch.stack(fits))
-    model.theta.copy_(nes.theta)
-    if gen_i == 1 or gen_i % 20 == 0:
-        va, vn, vs = evaluate(model, Xval, yval)
-        history['gen'].append(gen_i); history['tr_nll'].append(-fits[0].item())
-        history['val_nll'].append(vn); history['val_acc'].append(va)
-        print(f'Gen{gen_i:04d}  σES {nes.sigma:.4f}  trNLL {history["tr_nll"][-1]:.4f}  '
-              f'valNLL {vn:.4f}  valAcc {va:.4f}±{vs:.4f}  ({time.time()-t0:.0f}s)')
-        if va > best_val:
-            best_val, best_theta = va, model.theta.clone()
+    model.theta.copy_(best_theta)
+    return best_val, history, time.time() - t0
 
-model.theta.copy_(best_theta)
-print(f'>>> 训练完成，用时 {time.time()-t0:.0f}s，最佳 val acc {best_val:.4f}')
 
-# ----------------------------------------------------------
-# 4  训练曲线 + 测试（输出是分布：重复前向给出均值±标准差）
-# ----------------------------------------------------------
-plt.figure(figsize=(11, 3.5))
-plt.subplot(1, 2, 1); plt.plot(history['gen'], history['val_nll']); plt.title('val NLL')
-plt.subplot(1, 2, 2); plt.plot(history['gen'], history['val_acc']); plt.title('val acc')
-plt.tight_layout(); plt.show()
+def main():
+    data = prepare_data(CFG)
+    Xval, yval, Xte, yte = data['Xval'], data['yval'], data['Xte'], data['yte']
+    model = GaltonSwarm(CFG['F'], CFG['K'], CFG['P'], CFG['T'], CFG['G'], CFG['M'],
+                        CFG['dt'], CFG['Delta'], CFG['mode'], CFG['crowd_beta'],
+                        CFG['noise_scale']).to(device)
+    best_val, history, elapsed = train_model(
+        model, data, CFG['es'], batch_seed=CFG['split_seed'])
+    print(f'>>> 训练完成，用时 {elapsed:.0f}s，最佳 val acc {best_val:.4f}')
 
-te_acc, te_nll, te_std = evaluate(model, Xte, yte, repeats=8)
-chance = 1 / CFG['K']
-print(f'\n测试集：acc {te_acc:.4f}（单次前向离散度 ±{te_std:.4f}，随机 = {chance:.3f}）  NLL {te_nll:.4f}')
+    # ------------------------------------------------------
+    # 4  训练曲线 + 测试（输出是分布：重复前向给出均值±标准差）
+    # ------------------------------------------------------
+    plt.figure(figsize=(11, 3.5))
+    plt.subplot(1, 2, 1); plt.plot(history['gen'], history['val_nll']); plt.title('Validation NLL')
+    plt.subplot(1, 2, 2); plt.plot(history['gen'], history['val_acc']); plt.title('Validation accuracy')
+    plt.tight_layout(); plt.show()
 
-# ----------------------------------------------------------
-# 5  探针：轨迹 / 群密度 / 逐时证据流 —— 模型内部现在可读
-# ----------------------------------------------------------
-logp_val = model(Xval)
-pred_val = logp_val.argmax(1)
-idxs = []
-for c in (0, 1):   # 取两个被正确分类的样本做演示
-    hit = ((yval == c) & (pred_val == c)).nonzero(as_tuple=True)[0]
-    idxs.append(hit[0].item() if len(hit) else (yval == c).nonzero(as_tuple=True)[0][0].item())
-xb = Xval[idxs]
-_, pb = model(xb, probe=True)
-traj = pb['traj'].cpu().numpy()          # (2, P, T+1)
-hist = pb['hist'].cpu().numpy()          # (2, K)
-evo = pb['evo'].cpu().numpy()            # (2, T+1, K)
-rho = pb['rho'].cpu().numpy()            # (2, G, T)
-T = CFG['T']
+    te_acc, te_nll, te_std = evaluate(model, Xte, yte, repeats=8)
+    chance = 1 / CFG['K']
+    print(f'\n测试集：acc {te_acc:.4f}（单次前向离散度 ±{te_std:.4f}，随机 = {chance:.3f}）  NLL {te_nll:.4f}')
 
-fig, axes = plt.subplots(2, 2, figsize=(11, 7))
-for r, ax in enumerate(axes[0]):
-    ax.plot(traj[r, :200].T, lw=0.6, alpha=0.08)          # 200 条 bean 轨迹
-    ax.axhline(0, color='k', lw=0.3)
-    ax.set_title(f'样本{r}（真类 {yval[idxs[r]].item()}）的 bean 轨迹')
-    ax.set_xlabel('钉板排 t'); ax.set_ylabel('横向位置 s')
-axes[1, 0].bar(np.arange(CFG['K']) - 0.2, hist[0], width=0.4, label='样本0')
-axes[1, 0].bar(np.arange(CFG['K']) + 0.2, hist[1], width=0.4, label='样本1')
-axes[1, 0].set_title('终点类别格计数（读出=直方图）'); axes[1, 0].legend()
-top = hist[0].argsort()[::-1][:3]
-for i, k in enumerate(top):
-    axes[1, 1].plot(evo[0, :, k], label=f'样本0→类{k}', lw=2 - 0.4 * i)
-top = hist[1].argsort()[::-1][:3]
-for i, k in enumerate(top):
-    axes[1, 1].plot(evo[1, :, k], '--', label=f'样本1→类{k}', lw=2 - 0.4 * i)
-axes[1, 1].set_title('逐时证据流：哪个格子何时开始 accumulation')
-axes[1, 1].set_xlabel('钉板排 t'); axes[1, 1].legend(fontsize=7)
-plt.tight_layout(); plt.show()
+    # ------------------------------------------------------
+    # 5  探针：轨迹 / 群密度 / 逐时证据流 —— 模型内部现在可读
+    # ------------------------------------------------------
+    logp_val = model(Xval)
+    pred_val = logp_val.argmax(1)
+    idxs = []
+    for c in (0, 1):
+        hit = ((yval == c) & (pred_val == c)).nonzero(as_tuple=True)[0]
+        idxs.append(hit[0].item() if len(hit) else (yval == c).nonzero(as_tuple=True)[0][0].item())
+    xb = Xval[idxs]
+    _, pb = model(xb, probe=True)
+    traj = pb['traj'].cpu().numpy()
+    hist = pb['hist'].cpu().numpy()
+    evo = pb['evo'].cpu().numpy()
+    rho = pb['rho'].cpu().numpy()
 
-plt.figure(figsize=(4, 3))
-plt.imshow(rho[0], aspect='auto', origin='lower', cmap='magma')
-plt.title('群密度 ρ（样本0）：粒子改造自己的介质'); plt.xlabel('t'); plt.ylabel('钉列')
-plt.colorbar(); plt.tight_layout(); plt.show()
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7))
+    for r, ax in enumerate(axes[0]):
+        ax.plot(traj[r, :200].T, lw=0.6, alpha=0.08)
+        ax.axhline(0, color='k', lw=0.3)
+        ax.set_title(f'Sample {r} bean trajectories (true class {yval[idxs[r]].item()})')
+        ax.set_xlabel('Peg row t'); ax.set_ylabel('Horizontal position s')
+    axes[1, 0].bar(np.arange(CFG['K']) - 0.2, hist[0], width=0.4, label='Sample 0')
+    axes[1, 0].bar(np.arange(CFG['K']) + 0.2, hist[1], width=0.4, label='Sample 1')
+    axes[1, 0].set_title('Terminal class-bin counts'); axes[1, 0].legend()
+    top = hist[0].argsort()[::-1][:3]
+    for i, k in enumerate(top):
+        axes[1, 1].plot(evo[0, :, k], label=f'Sample 0 -> class {k}', lw=2 - 0.4 * i)
+    top = hist[1].argsort()[::-1][:3]
+    for i, k in enumerate(top):
+        axes[1, 1].plot(evo[1, :, k], '--', label=f'Sample 1 -> class {k}', lw=2 - 0.4 * i)
+    axes[1, 1].set_title('Class evidence over time')
+    axes[1, 1].set_xlabel('Peg row t'); axes[1, 1].legend(fontsize=7)
+    plt.tight_layout(); plt.show()
 
-# ----------------------------------------------------------
-# 6  保存
-# ----------------------------------------------------------
-torch.save(dict(model_class='GaltonSwarm', model_args=(CFG['F'], CFG['K'], CFG['P'], CFG['T'],
-                    CFG['G'], CFG['M'], CFG['dt'], CFG['Delta'], CFG['mode'], CFG['crowd_beta']),
-                theta=model.theta.cpu(), mu=mu, sd=sd, config=CFG, history=history),
-           'galton_swarm.pt')
-# torch.save(..., '/content/drive/MyDrive/.../galton_swarm.pt')  # Colab 上同时存 Drive
-print('>>> 已保存 galton_swarm.pt')
-print('>>> 全文 loss.backward() 调用次数：0（全局无梯度下降）')
+    plt.figure(figsize=(4, 3))
+    plt.imshow(rho[0], aspect='auto', origin='lower', cmap='magma')
+    plt.title(r'Crowd density $\rho$ (sample 0)'); plt.xlabel('Peg row t'); plt.ylabel('Peg column')
+    plt.colorbar(); plt.tight_layout(); plt.show()
+
+    # ------------------------------------------------------
+    # 6  保存
+    # ------------------------------------------------------
+    torch.save(dict(model_class='GaltonSwarm', model_args=(CFG['F'], CFG['K'], CFG['P'], CFG['T'],
+                        CFG['G'], CFG['M'], CFG['dt'], CFG['Delta'], CFG['mode'],
+                        CFG['crowd_beta'], CFG['noise_scale']),
+                    theta=model.theta.cpu(), mu=data['mu'], sd=data['sd'],
+                    config=CFG, history=history),
+               'galton_swarm.pt')
+    print('>>> 已保存 galton_swarm.pt')
+    print('>>> 全文 loss.backward() 调用次数：0（全局无梯度下降）')
+
+
+if __name__ == '__main__':
+    main()
