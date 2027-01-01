@@ -8,7 +8,7 @@
 
 ## 执行方式
 
-在 Colab 中逐格执行，没有使用“全部运行”，没有挂载 Google Drive：
+在 Colab 中逐格执行，没有使用“全部运行”，没有挂载 Google Drive。以下命令保留当时的实际仓库名与路径；GitHub 仓库现名为 [`Jakoco/PlasticFlux_Delta`](https://github.com/Jakoco/PlasticFlux_Delta)，现行克隆命令见根目录项目书：
 
 ```python
 !git clone https://github.com/Jakoco/Bristol.git /content/bristol-flow-repro-20270101

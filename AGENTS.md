@@ -42,12 +42,12 @@ Bristol/
 **本地 Windows 只维护代码与文档，一切计算实验在 Colab 执行。Flow 不依赖 PyTorch，也不需要挂载 Drive。**
 
 ```python
-!git clone https://github.com/Jakoco/Bristol.git
-%cd /content/Bristol/Bristol-Flow/bristol_flow
+!git clone https://github.com/Jakoco/PlasticFlux_Delta.git
+%cd /content/PlasticFlux_Delta/Bristol-Flow/bristol_flow
 !python -m pip install -r requirements.txt
 !python -m unittest -v
 !python reproduce.py --jobs 4 --out runs/replay
-# 已克隆时改用：%cd /content/Bristol && !git pull --ff-only
+# 已克隆时改用：%cd /content/PlasticFlux_Delta && !git pull --ff-only
 ```
 
 完整复现依次运行 `run.py`、`preflow.py`、`replicate.py`，逐项核对原始记录，耗时字段除外，容差 `1e-10`。输出目录非空会拒绝覆盖；换用 `runs/replay2` 等新目录。不同 Python/NumPy/scikit-learn 版本可能产生数值分支差异，必须保存实际环境、日志与退出状态。
@@ -61,10 +61,10 @@ Colab 首格：
 ```python
 from google.colab import drive
 drive.mount('/content/drive')
-!git clone https://github.com/Jakoco/Bristol.git
-%cd /content/Bristol
+!git clone https://github.com/Jakoco/PlasticFlux_Delta.git
+%cd /content/PlasticFlux_Delta
 !pip install -r requirements.txt
-# 重连时：%cd /content/Bristol && !git pull --ff-only
+# 重连时：%cd /content/PlasticFlux_Delta && !git pull --ff-only
 ```
 
 训练：`%run galton_swarm.py`（T4 上 600 代训练约 124 秒，含评估和绘图约 2–3 分钟；首轮 CPU 为 3569 秒）。冒烟：把 `CFG['es']['gens']` 调到 5–10。

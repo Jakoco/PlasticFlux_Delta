@@ -195,12 +195,12 @@ Bristol/
 ### 8.1 Bristol Flow：局部可塑原型（Colab CPU）
 
 ```python
-!git clone https://github.com/Jakoco/Bristol.git
-%cd /content/Bristol/Bristol-Flow/bristol_flow
+!git clone https://github.com/Jakoco/PlasticFlux_Delta.git
+%cd /content/PlasticFlux_Delta/Bristol-Flow/bristol_flow
 !python -m pip install -r requirements.txt
 !python -m unittest -v
 !python reproduce.py --jobs 4 --out runs/replay
-# 已克隆时改用：%cd /content/Bristol && !git pull --ff-only
+# 已克隆时改用：%cd /content/PlasticFlux_Delta && !git pull --ff-only
 ```
 
 `reproduce.py` 顺序执行在线关联、无标签预暴露和新种子复验，再逐项比较原始指标；输出目录非空时会拒绝覆盖。不同 Python 和依赖版本可能造成数值分支差异，因此每次复现都要保存环境与实际核对日志，不能只看脚本退出状态。
@@ -212,10 +212,10 @@ Bristol/
 ```python
 from google.colab import drive
 drive.mount('/content/drive')
-!git clone https://github.com/Jakoco/Bristol.git
-%cd /content/Bristol
+!git clone https://github.com/Jakoco/PlasticFlux_Delta.git
+%cd /content/PlasticFlux_Delta
 !pip install -r requirements.txt
-# 已克隆时：%cd /content/Bristol && !git pull --ff-only
+# 已克隆时：%cd /content/PlasticFlux_Delta && !git pull --ff-only
 ```
 
 ```python
