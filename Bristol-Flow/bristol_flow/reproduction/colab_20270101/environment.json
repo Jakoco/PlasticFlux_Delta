@@ -1,0 +1,7 @@
+{
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "sklearn": "1.6.1",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "source_commit": "c49c296d402512982671cd27cb13f6a5f0ebd84e"
+}

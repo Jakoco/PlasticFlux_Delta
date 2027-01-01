@@ -1,0 +1,17 @@
+test_anchor_isolation (test_flow.TestLocalFlow.test_anchor_isolation) ... ok
+test_bad_data (test_flow.TestLocalFlow.test_bad_data) ... ok
+test_chunking_does_not_change_stream (test_flow.TestLocalFlow.test_chunking_does_not_change_stream) ... ok
+test_locality_and_resource (test_flow.TestLocalFlow.test_locality_and_resource) ... ok
+test_lock_keeps_paths_and_prevents_drift (test_flow.TestLocalFlow.test_lock_keeps_paths_and_prevents_drift) ... ok
+test_no_noise_no_repulsion_identical_travellers (test_flow.TestLocalFlow.test_no_noise_no_repulsion_identical_travellers) ... ok
+test_probe_pure_and_repeatable (test_flow.TestLocalFlow.test_probe_pure_and_repeatable) ... ok
+test_reproduce_one_seed (test_flow.TestLocalFlow.test_reproduce_one_seed) ... ok
+test_static_reset_and_erase (test_flow.TestLocalFlow.test_static_reset_and_erase) ... ok
+test_tags_cannot_change_internal_routes (test_flow.TestLocalFlow.test_tags_cannot_change_internal_routes) ... ok
+test_tie_rule (test_flow.TestLocalFlow.test_tie_rule) ... ok
+test_manifests_and_raw_rows (test_flow.TestsOfIncludedResults.test_manifests_and_raw_rows) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 3.083s
+
+OK

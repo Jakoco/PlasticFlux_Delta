@@ -1,0 +1,17 @@
+8/112  recall  10.9s
+16/112  recall  20.8s
+24/112  xor  35.2s
+32/112  xor  49.3s
+40/112  moons  81.6s
+48/112  moons  113.3s
+56/112  spirals  155.3s
+64/112  spirals  196.7s
+72/112  digits  286.9s
+80/112  digits  376.0s
+88/112  chain  377.5s
+96/112  chain  380.5s
+104/112  stream  428.2s
+112/112  stream  472.4s
+288 records -> /content/bristol-flow-repro-20270101/Bristol-Flow/bristol_flow/reproduction/colab_20270101/replay/pre in 130.8s
+480 records -> /content/bristol-flow-repro-20270101/Bristol-Flow/bristol_flow/reproduction/colab_20270101/replay/replication in 204.2s
+Verified 2096 raw rows. Timing excluded.
