@@ -11,7 +11,7 @@
 #      群密度 ρ 逐步回授钉子偏置（拥挤侧向力）——交互是真实的介质耦合；
 #      probe() 输出轨迹 / 密度场 / 逐时证据流，"信息到底传了什么"可以直接看。
 #
-# 运行：Colab GPU 上 %run galton_swarm.py（合成数据，约 1–2 分钟）；
+# 运行：Colab T4 上 %run galton_swarm.py（合成数据，含评估和绘图约 2–3 分钟）；
 #       换真实数据见第 1 节注释。本地 CPU 仅够冒烟（把 gens 调到 5–10 即可）。
 
 import torch, torch.nn as nn

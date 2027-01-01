@@ -1,0 +1,326 @@
+[
+  {
+    "variant": "full",
+    "seed": 42,
+    "gens": 5,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.06904762238264084,
+    "val_acc": 0.0714285746216774,
+    "test_acc": 0.0714285746216774,
+    "test_nll": 3.234210729598999,
+    "single_forward_std": 0.00858464538227711,
+    "seconds": 1.0345633029937744,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed42_probe.png",
+    "inference_p": {
+      "1": {
+        "test_acc": 0.0595238134264946,
+        "test_nll": 5.003470420837402,
+        "single_forward_std": 0.009556307133135015
+      },
+      "32": {
+        "test_acc": 0.0714285746216774,
+        "test_nll": 3.275244951248169,
+        "single_forward_std": 0.012651435281550577
+      },
+      "256": {
+        "test_acc": 0.0714285746216774,
+        "test_nll": 3.2347257137298584,
+        "single_forward_std": 0.010710150680343438
+      }
+    }
+  },
+  {
+    "variant": "no_crowd",
+    "seed": 42,
+    "gens": 5,
+    "mode": "sde",
+    "crowd_beta": 0.0,
+    "noise_scale": 1.0,
+    "best_val": 0.05714286118745804,
+    "val_acc": 0.06666667014360428,
+    "test_acc": 0.06666667014360428,
+    "test_nll": 3.285914421081543,
+    "single_forward_std": 0.007042951702944979,
+    "seconds": 0.9913942813873291,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed42_probe.png"
+  },
+  {
+    "variant": "no_noise",
+    "seed": 42,
+    "gens": 5,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 0.0,
+    "best_val": 0.06666667014360428,
+    "val_acc": 0.06666667014360428,
+    "test_acc": 0.08095238357782364,
+    "test_nll": 10.349851608276367,
+    "single_forward_std": 0.0,
+    "seconds": 0.9596798419952393,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed42_probe.png"
+  },
+  {
+    "variant": "bean",
+    "seed": 42,
+    "gens": 5,
+    "mode": "bean",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.06904762238264084,
+    "val_acc": 0.07380952686071396,
+    "test_acc": 0.07380952686071396,
+    "test_nll": 3.3421108722686768,
+    "single_forward_std": 0.009144220583376958,
+    "seconds": 0.8249599933624268,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed42_probe.png"
+  },
+  {
+    "variant": "full",
+    "seed": 42,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9500000476837158,
+    "val_acc": 0.9476190805435181,
+    "test_acc": 0.9523810148239136,
+    "test_nll": 0.766769528388977,
+    "single_forward_std": 0.002594576567423173,
+    "seconds": 123.76878547668457,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed42_probe.png",
+    "inference_p": {
+      "1": {
+        "test_acc": 0.9238095879554749,
+        "test_nll": 0.9176021218299866,
+        "single_forward_std": 0.016192217614324485
+      },
+      "32": {
+        "test_acc": 0.9547619223594666,
+        "test_nll": 0.7654334306716919,
+        "single_forward_std": 0.00250777257365868
+      },
+      "256": {
+        "test_acc": 0.9547619223594666,
+        "test_nll": 0.7678821682929993,
+        "single_forward_std": 0.001974166703376384
+      }
+    }
+  },
+  {
+    "variant": "full",
+    "seed": 43,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9547619223594666,
+    "val_acc": 0.9500000476837158,
+    "test_acc": 0.9595238566398621,
+    "test_nll": 0.7791065573692322,
+    "single_forward_std": 0.0033539900148622593,
+    "seconds": 123.44324922561646,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed43.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed43_probe.png",
+    "inference_p": {
+      "1": {
+        "test_acc": 0.9285714626312256,
+        "test_nll": 1.0246245861053467,
+        "single_forward_std": 0.014479705625331952
+      },
+      "32": {
+        "test_acc": 0.9547619223594666,
+        "test_nll": 0.7809693217277527,
+        "single_forward_std": 0.004761893302212425
+      },
+      "256": {
+        "test_acc": 0.9523810148239136,
+        "test_nll": 0.7789608240127563,
+        "single_forward_std": 0.003092946969414741
+      }
+    }
+  },
+  {
+    "variant": "full",
+    "seed": 44,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9523810148239136,
+    "val_acc": 0.9523810148239136,
+    "test_acc": 0.9500000476837158,
+    "test_nll": 0.7888363599777222,
+    "single_forward_std": 0.0016570829990327958,
+    "seconds": 123.4873616695404,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed44.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/full_seed44_probe.png",
+    "inference_p": {
+      "1": {
+        "test_acc": 0.9071428775787354,
+        "test_nll": 0.9492775201797485,
+        "single_forward_std": 0.012107650005662333
+      },
+      "32": {
+        "test_acc": 0.9476190805435181,
+        "test_nll": 0.7924062609672546,
+        "single_forward_std": 0.0035214727030635747
+      },
+      "256": {
+        "test_acc": 0.9500000476837158,
+        "test_nll": 0.7898150682449341,
+        "single_forward_std": 0.00206197802898724
+      }
+    }
+  },
+  {
+    "variant": "no_crowd",
+    "seed": 42,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 0.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9571428894996643,
+    "val_acc": 0.9571428894996643,
+    "test_acc": 0.9452381134033203,
+    "test_nll": 0.7591686248779297,
+    "single_forward_std": 0.004363946914345164,
+    "seconds": 123.67417097091675,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed42_probe.png"
+  },
+  {
+    "variant": "no_crowd",
+    "seed": 43,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 0.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9547619223594666,
+    "val_acc": 0.9547619223594666,
+    "test_acc": 0.9523810148239136,
+    "test_nll": 0.7477900981903076,
+    "single_forward_std": 0.002207198534078426,
+    "seconds": 123.67357110977173,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed43.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed43_probe.png"
+  },
+  {
+    "variant": "no_crowd",
+    "seed": 44,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 0.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9666666984558105,
+    "val_acc": 0.9642857313156128,
+    "test_acc": 0.9619048237800598,
+    "test_nll": 0.7384827733039856,
+    "single_forward_std": 0.002207200543365224,
+    "seconds": 123.6459755897522,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed44.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_crowd_seed44_probe.png"
+  },
+  {
+    "variant": "no_noise",
+    "seed": 42,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 0.0,
+    "best_val": 0.42619049549102783,
+    "val_acc": 0.42619049549102783,
+    "test_acc": 0.39047619700431824,
+    "test_nll": 2.548105001449585,
+    "single_forward_std": 0.0,
+    "seconds": 125.31957483291626,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed42_probe.png"
+  },
+  {
+    "variant": "no_noise",
+    "seed": 43,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 0.0,
+    "best_val": 0.392857164144516,
+    "val_acc": 0.392857164144516,
+    "test_acc": 0.3571428656578064,
+    "test_nll": 2.5565600395202637,
+    "single_forward_std": 0.0,
+    "seconds": 125.31317949295044,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed43.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed43_probe.png"
+  },
+  {
+    "variant": "no_noise",
+    "seed": 44,
+    "gens": 600,
+    "mode": "sde",
+    "crowd_beta": 1.0,
+    "noise_scale": 0.0,
+    "best_val": 0.3690476417541504,
+    "val_acc": 0.3690476417541504,
+    "test_acc": 0.3261905014514923,
+    "test_nll": 2.9738974571228027,
+    "single_forward_std": 0.0,
+    "seconds": 125.31235122680664,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed44.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/no_noise_seed44_probe.png"
+  },
+  {
+    "variant": "bean",
+    "seed": 42,
+    "gens": 600,
+    "mode": "bean",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9500000476837158,
+    "val_acc": 0.9500000476837158,
+    "test_acc": 0.9285714626312256,
+    "test_nll": 0.7500309944152832,
+    "single_forward_std": 0.003559007051774811,
+    "seconds": 105.92142295837402,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed42.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed42_probe.png"
+  },
+  {
+    "variant": "bean",
+    "seed": 43,
+    "gens": 600,
+    "mode": "bean",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9619048237800598,
+    "val_acc": 0.9619048237800598,
+    "test_acc": 0.9404762387275696,
+    "test_nll": 0.7445129752159119,
+    "single_forward_std": 0.0027760021103007465,
+    "seconds": 105.90665864944458,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed43.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed43_probe.png"
+  },
+  {
+    "variant": "bean",
+    "seed": 44,
+    "gens": 600,
+    "mode": "bean",
+    "crowd_beta": 1.0,
+    "noise_scale": 1.0,
+    "best_val": 0.9690476655960083,
+    "val_acc": 0.9666666984558105,
+    "test_acc": 0.9452381134033203,
+    "test_nll": 0.7498423457145691,
+    "single_forward_std": 0.00206197802898724,
+    "seconds": 106.33308792114258,
+    "checkpoint": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed44.pt",
+    "probe": "/content/drive/MyDrive/Checkpoints/galton_ablation_v1/bean_seed44_probe.png"
+  }
+]

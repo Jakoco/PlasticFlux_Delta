@@ -1,0 +1,36 @@
+{
+  "nearest_centroid": {
+    "val_acc": 0.9761905074119568,
+    "test_acc": 0.985714316368103
+  },
+  "variants": {
+    "full": {
+      "runs": 3,
+      "test_acc_mean": 0.9539683063824972,
+      "test_acc_seed_std": 0.004956344936266628,
+      "test_nll_mean": 0.7782374819119772,
+      "test_nll_seed_std": 0.011059056614572156
+    },
+    "no_crowd": {
+      "runs": 3,
+      "test_acc_mean": 0.9531746506690979,
+      "test_acc_seed_std": 0.008361650679536913,
+      "test_nll_mean": 0.748480498790741,
+      "test_nll_seed_std": 0.010360193221008012
+    },
+    "no_noise": {
+      "runs": 3,
+      "test_acc_mean": 0.35793652137120563,
+      "test_acc_seed_std": 0.03215019564825717,
+      "test_nll_mean": 2.692854166030884,
+      "test_nll_seed_std": 0.24342734135266517
+    },
+    "bean": {
+      "runs": 3,
+      "test_acc_mean": 0.9380952715873718,
+      "test_acc_seed_std": 0.008584641249450528,
+      "test_nll_mean": 0.7481287717819214,
+      "test_nll_seed_std": 0.0031327919956717467
+    }
+  }
+}

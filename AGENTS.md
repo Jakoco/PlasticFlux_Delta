@@ -6,13 +6,15 @@
 
 核心愿景：信息落入网络 → 群体在"集体智能"决策下分流（钉板偏转 + 拥挤耦合）→ 终点计数给出统计结果。**训练全程无梯度下降**（NES 进化策略），随机过程即计算本身。
 
-## 当前状态（2027-01-01；最新已完成实验为 2026-09-19）
+## 当前状态（2027-01-01）
 
-- 首轮实验完成（合成数据，Colab CPU）：**val acc 0.9619 / test acc 0.9571**（14 类，随机 0.071，单次前向离散度 ±0.0029），详见 `reports/2026-09-19_galton_swarm_v1.md`，tag `exp-swarm-v1`
-- 关键发现：分类决策主要发生在末段钉排（t≈15–24）；P=256 群体在直方图层面自我平均，推理几乎无随机方差
-- 历史 checkpoint 路径：`/content/drive/MyDrive/Checkpoints/galton_swarm.pt`；2027-01-01 挂载 Drive 后检查为不存在，本轮实验不依赖旧存档
-- 图注已改为英文，避开 Colab 缺 CJK 字体导致的乱码；下轮先跑 `galton_ablation.py` 机制对照（完整 / 去耦合 / 去噪声 / bean，3 个训练种子 + 最近质心基线），仍固定首轮合成数据以隔离变量，结果尚未产生
-- 待办：Colab 选 GPU runtime，先冒烟再跑正式对照；机制结论明确后换真实 Drive 数据
+- 机制对照已完成（同一合成数据、T4、并行 NES、4 变体 × 3 种子 × 600 代）：**full test acc 0.9540±0.0050 / no_crowd 0.9532±0.0084 / no_noise 0.3579±0.0322 / bean 0.9381±0.0086**；最近质心基线 **0.9857**
+- 结论：无梯度训练、随机过程分类、计数读出和动力学可读已实现；扩散噪声对当前优化重要，但**拥挤耦合的独立性能贡献未获支持**，且完整模型仍低于简单基线
+- 探针继续显示末段钉排（t≈15–24）主导分类；推理 P=32 与 P=256 的平均准确率均约 0.9524，增加粒子主要降低前向波动
+- 完整模型 600 代训练约 124 秒；12 组训练合计 23.9 分钟。12 个 checkpoint 均已确认存在，`full_seed42.pt` 已成功读取
+- 报告与关键图件：`reports/2027-01-01_galton_ablation_v1.md`；全部原始产物在 Drive `/content/drive/MyDrive/Checkpoints/galton_ablation_v1/`
+- 首轮实验见 `reports/2026-09-19_galton_swarm_v1.md`（CPU，test acc 0.9571）；旧路径 `galton_swarm.pt` 已确认不存在，本轮不依赖旧存档
+- 待办：换真实 Drive 数据并保留简单基线；若继续研究耦合，预注册 β 扫描。当前结果不能外推到真实任务
 - 旧 MDU 审计结论见 `legacy/galton_sde_fixed.py`（仅存档，勿运行）
 
 ## 目录结构
@@ -20,7 +22,7 @@
 ```
 Bristol/
 ├── galton_swarm.py        # 当前原型：GaltonSwarm + NES 训练 + 探针可视化（Colab 直接 %run；函数可导入复用）
-├── galton_ablation.py     # 下轮机制对照：4 变体 × 3 种子，最近质心基线 + 推理粒子数扫描
+├── galton_ablation.py     # 已完成的机制对照：4 变体 × 3 种子，最近质心基线 + 推理粒子数扫描
 ├── reports/               # 每轮实验记录：配置 X / 结果 Y / 结论 Z
 ├── legacy/
 │   └── galton_sde_fixed.py # 旧 MDU 遗留代码，仅存档参考，勿直接运行（数据路径指向 Drive 且含审计出的结构缺陷）
@@ -36,15 +38,17 @@ Colab 首格：
 ```python
 from google.colab import drive
 drive.mount('/content/drive')
-!git clone https://github.com/Jakoco/bristol.git
-%cd /content/bristol
+!git clone https://github.com/Jakoco/Bristol.git
+%cd /content/Bristol
 !pip install -r requirements.txt
-# 重连时：%cd /content/bristol && !git pull
+# 重连时：%cd /content/Bristol && !git pull --ff-only
 ```
 
-训练：`%run galton_swarm.py`（GPU 约 1–2 分钟，600 代 NES）。冒烟：把 `CFG['es']['gens']` 调到 5–10。
+训练：`%run galton_swarm.py`（T4 上 600 代训练约 124 秒，含评估和绘图约 2–3 分钟；首轮 CPU 为 3569 秒）。冒烟：把 `CFG['es']['gens']` 调到 5–10。
 
-机制对照：`%run galton_ablation.py`（4 变体 × 3 种子 × 600 代）。冒烟用 `import galton_ablation as exp; exp.EXP.update(gens=5, seeds=(42,)); exp.main()`，确认无报错后再 `%run galton_ablation.py` 跑正式值。结果写入 Drive `/content/drive/MyDrive/Checkpoints/galton_ablation_v1/`；同一代数的已完成组会跳过，可从断点继续。
+机制对照：`%run galton_ablation.py`（4 变体 × 3 种子 × 600 代，T4 训练合计约 24 分钟）。冒烟用 `import galton_ablation as exp; exp.EXP.update(gens=5, seeds=(42,)); exp.main()`，确认无报错后再 `%run galton_ablation.py` 跑正式值。结果写入 Drive `/content/drive/MyDrive/Checkpoints/galton_ablation_v1/`；同一代数的已完成组会跳过，可从断点继续。
+
+并行 NES 校验：固定非零噪声下，`sde` / `bean`、开 / 关扩散噪声的批量与逐个适应度最大差均为 0。不同 CUDA 采样形状不保证产生逐位相同的随机序列，不能把随机轨迹不同误判为并行计算错误。
 
 换真实数据：改 `galton_swarm.py` 第 1 节注释处（Drive 的 `F_data_X/F_data_Y`），替换 `make_blobs` 调用即可，分割/标准化代码复用。
 
