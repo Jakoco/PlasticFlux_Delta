@@ -1,0 +1,36 @@
+{
+  "seeds": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    214,
+    215,
+    216
+  ],
+  "tasks": [
+    "moons",
+    "spirals",
+    "digits"
+  ],
+  "anchors_per_class": 10,
+  "jobs": 6,
+  "seconds": 29.901703545000032,
+  "numpy": "2.3.5",
+  "source_sha256": {
+    "medium.py": "6fe0452dc398ba13b7dee43bed6af651f1a5506fda42ee52ca625c0919e5ba6d",
+    "run.py": "62398570a1caa3d5691e63505fd2c66a869f188f1b4e8e6970ee11790c07d011",
+    "preflow.py": "f9de6fe61df80b69e7d7632e625c6fe0c4a915fcb9537ec1d8c326d97c290006",
+    "replicate.py": "7f584e3621c00be4d115f66c4be4ae5dc5a55e55350d161b1c8b9debded11c31",
+    "tasks.py": "b45bc3e8a1c9fd6aeba0d517fd02aacd332ef79b0dce3b505285adc2068feac1"
+  }
+}
