@@ -10,7 +10,7 @@
 
 - 首轮实验完成（合成数据，Colab CPU）：**val acc 0.9619 / test acc 0.9571**（14 类，随机 0.071，单次前向离散度 ±0.0029），详见 `reports/2026-09-19_galton_swarm_v1.md`，tag `exp-swarm-v1`
 - 关键发现：分类决策主要发生在末段钉排（t≈15–24）；P=256 群体在直方图层面自我平均，推理几乎无随机方差
-- checkpoint 存于 Drive：`/content/drive/MyDrive/Checkpoints/galton_swarm.pt`
+- 历史 checkpoint 路径：`/content/drive/MyDrive/Checkpoints/galton_swarm.pt`；2027-01-01 挂载 Drive 后检查为不存在，本轮实验不依赖旧存档
 - 图注已改为英文，避开 Colab 缺 CJK 字体导致的乱码；下轮先跑 `galton_ablation.py` 机制对照（完整 / 去耦合 / 去噪声 / bean，3 个训练种子 + 最近质心基线），仍固定首轮合成数据以隔离变量，结果尚未产生
 - 待办：Colab 选 GPU runtime，先冒烟再跑正式对照；机制结论明确后换真实 Drive 数据
 - 旧 MDU 审计结论见 `legacy/galton_sde_fixed.py`（仅存档，勿运行）
@@ -50,7 +50,7 @@ drive.mount('/content/drive')
 
 ## 设计准则（对应旧 MDU 审计结论）
 
-1. **全局无梯度下降**：训练只用 NES（反对称采样 + 居中秩），全文零 `loss.backward()`；参数声明为 buffer，物理上进不了计算图。
+1. **全局无梯度下降**：训练只用 NES（反对称采样 + 居中秩），全文零 `loss.backward()`；参数声明为 buffer，物理上进不了计算图。各候选个体的适应度可在 GPU 上批量并行评估，但不得改变 NES 更新规则、训练批次或适应度定义。
 2. **读出 = 计数**：类别分布是终点位置的 soft 直方图，禁止线性投影头（无 slots/einsum）。
 3. **粒子是持久实体，主模型采样全程开启**：训练/推理都不去噪（旧 MDU 的 `noise.zero_()` 是死刑点）。只有预注册的 `noise_scale=0` 对照组可以关闭扩散噪声，用来检验随机性的实际贡献；不得把该对照组当作主模型。
 4. **交互 = 介质耦合**：群密度 ρ 逐排回授钉子偏置（拥挤侧向力）；禁止用"特征图"冒充智能体。

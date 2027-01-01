@@ -175,6 +175,50 @@ def fitness(model, Xb, yb, wd):
     nll = -logp.gather(1, yb.view(-1, 1)).mean()
     return -(nll + wd * model.theta.pow(2).sum())
 
+
+@torch.no_grad()
+def population_fitness(model, Xb, yb, thetas, wd):
+    """批量计算候选个体适应度；数学定义与逐个体 fitness 相同。"""
+    n, B = thetas.size(0), Xb.size(0)
+    F, M, G, T = model.F, model.M, model.G, model.T
+    P, dt, d = model.P, model.dt, model.Delta
+    W = thetas[:, :F*M].view(n, F, M)
+    A = thetas[:, F*M:F*M + G*T].view(n, T, G)
+    C = thetas[:, F*M + G*T:].view(n, T, G, M)
+    phi = torch.matmul(Xb.unsqueeze(0), W)
+    s = torch.zeros(n, B, P, device=Xb.device)
+
+    for t in range(T):
+        c = (s / d + (G - 1) / 2).clamp(0.0, G - 1)
+        c0 = c.floor().long().clamp(0, G - 2)
+        w1 = c - c0.float()
+        p = torch.sigmoid(A[:, t].unsqueeze(1) + phi @ C[:, t].transpose(1, 2))
+        pl = (1 - w1) * p.gather(2, c0) + w1 * p.gather(2, c0 + 1)
+
+        rho = torch.zeros(n, B, G, device=Xb.device)
+        rho.scatter_add_(2, c0, 1 - w1)
+        rho.scatter_add_(2, c0 + 1, w1)
+        rho = rho / P
+        grad = rho.gather(2, c0 + 1) - rho.gather(2, c0)
+        crowd = -model.beta * d * grad
+
+        if model.mode == 'bean':
+            step = (torch.rand_like(s) < pl).float()
+            s = s + ((2 * step - 1) * d + crowd) * dt
+        else:
+            mu = d * (2 * pl - 1) + crowd
+            sig = 2 * d * torch.sqrt(pl * (1 - pl) + 1e-8)
+            s = s + mu * dt + model.noise_scale * sig * math.sqrt(dt) * torch.randn_like(s)
+        s = s.clamp(model.s_min, model.s_max)
+
+    sig_b = 0.75 * model.bin_w
+    d2 = (s.unsqueeze(-1) - model.centers.view(1, 1, 1, -1)) ** 2 / (2 * sig_b ** 2)
+    hist = torch.softmax(-d2, dim=3).mean(dim=2)
+    logp = torch.log(hist + 1e-8)
+    labels = yb.view(1, B, 1).expand(n, B, 1)
+    nll = -logp.gather(2, labels).squeeze(2).mean(dim=1)
+    return -(nll + wd * thetas.pow(2).sum(dim=1))
+
 # ----------------------------------------------------------
 # 3  训练：(μ,λ)-NES 进化策略 —— 全局零梯度下降
 # ----------------------------------------------------------
@@ -186,8 +230,7 @@ def centered_ranks(x):
 class NES:
     """OpenAI-ES 风格：反对称采样 + 居中秩效用，只操作 theta。"""
     def __init__(self, theta, lr, sigma, pop, wd, seed, sigma_decay=1.0):
-        # 持有自己的克隆：评估子代时 model.theta 会被逐个子代覆盖，
-        # 若与 model 共享同一块内存，tell 的更新就会加在最后一个子代上
+        # NES 状态独立于模型当前参数，ask/tell 始终基于同一父代。
         self.theta, self.lr, self.wd = theta.clone(), lr, wd
         self.sigma, self.decay, self.pop = sigma, sigma_decay, pop
         self.half = pop // 2
@@ -226,11 +269,8 @@ def train_model(model, data, es, batch_seed=42, verbose=True):
     for gen_i in range(1, es['gens'] + 1):
         pop = nes.ask()
         idx = torch.randint(0, len(Xtr), (es['batch'],), generator=g).to(device)
-        fits = []
-        for i in range(nes.pop):
-            model.theta.copy_(pop[i])
-            fits.append(fitness(model, Xtr[idx], ytr[idx], nes.wd))
-        nes.tell(torch.stack(fits))
+        fits = population_fitness(model, Xtr[idx], ytr[idx], pop, nes.wd)
+        nes.tell(fits)
         model.theta.copy_(nes.theta)
         if gen_i == 1 or gen_i % 20 == 0:
             va, vn, vs = evaluate(model, Xval, yval)
